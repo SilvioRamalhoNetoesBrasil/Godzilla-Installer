@@ -1,0 +1,53 @@
+#!/bin/sh
+
+LOGO="~/.godzilla-installer/logo/logo.jpg"
+
+zenity --info \
+  --title="Godzilla Linux Installer" \
+  --width=400 \
+  --text="Bem-vindo ao instalador do Godzilla Linux / SilvioLinux\n\nDistribuição minimalista para hardware antigo." \
+  --window-icon="$LOGO"
+
+# Confirmação
+zenity --question \
+  --title="Iniciar Instalação" \
+  --text="Deseja iniciar a instalação agora?"
+
+[ $? -ne 0 ] && exit 0
+
+# Particionamento
+zenity --question \
+  --title="Particionamento" \
+  --text="Deseja abrir o GParted para particionar o disco?"
+
+if [ $? -eq 0 ]; then
+  gparted
+fi
+
+# Selecionar partição
+PART=$(zenity --entry \
+  --title="Partição de Destino" \
+  --text="Informe a partição onde o sistema será instalado (ex: /dev/sda1):")
+
+mkdir -p /mnt/godzilla
+mount "$PART" /mnt/godzilla || zenity --error --text="Falha ao montar a partição!"
+
+# Barra de progresso
+(
+echo 10
+echo "# Copiando sistema base..."
+sleep 1
+cp -a /live/rootfs/* /mnt/godzilla/
+
+echo 60
+echo "# Instalando bootloader..."
+sleep 1
+grub-install --root-directory=/mnt/godzilla /dev/sda
+
+echo 100
+echo "# Instalação concluída!"
+) | zenity --progress --title="Instalando Godzilla Linux"
+
+zenity --info \
+  --title="Instalação Concluída" \
+  --text="Instalação finalizada com sucesso!\n\nReinicie o computador."
